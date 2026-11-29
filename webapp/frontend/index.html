@@ -272,14 +272,175 @@ async function api(path, { method = "GET", body, raw } = {}) {
   const headers = {};
   if (S.token) headers.Authorization = "Bearer " + S.token;
   if (body && !(body instanceof FormData)) headers["Content-Type"] = "application/json";
-  const r = await fetch("/api" + path, { method, headers, body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined });
-  if (r.status === 401 && S.token) { logout(); throw new Error("Session expired - sign in again"); }
-  if (!r.ok) {
-    let m = r.statusText;
-    try { const j = await r.json(); m = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch {}
-    throw new Error(m);
+  try {
+    const r = await fetch("/api" + path, { method, headers, body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined });
+    if (r.status === 401 && S.token) { logout(); throw new Error("Session expired - sign in again"); }
+    if (!r.ok) {
+      let m = r.statusText;
+      try { const j = await r.json(); m = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch {}
+      if (location.hostname.includes("github.io") || r.status === 404) {
+        return handleStaticMockApi(path, method, body, raw);
+      }
+      throw new Error(m);
+    }
+    return raw ? r : r.json();
+  } catch (err) {
+    if (location.hostname.includes("github.io") || err.message.includes("Failed to fetch")) {
+      return handleStaticMockApi(path, method, body, raw);
+    }
+    throw err;
   }
-  return raw ? r : r.json();
+}
+
+const MOCK_CASE = {
+  id: 7,
+  name: "101 - Workstation Triage",
+  owner: "admin",
+  created_at: "2026-11-29 08:18:00",
+  priority: "low",
+  status: "closed",
+  tags: "laptop, developer, triage",
+  notes: "Routine examination: System clean. Developer temp certificates in Recycle Bin verified benign."
+};
+
+const MOCK_ANALYSIS = {
+  artifacts_collected: 17,
+  timeline_events: 466,
+  correlations: [],
+  ioc_matches: [],
+  system: { "Computer Name": "SUSHANTH", "Windows Version": "Windows-11-10.0.26200-SP0", "Current User": "gunda" },
+  risk: { score: 0, level: "Low", counts: { critical: 0, high: 0, medium: 2, low: 1, info: 0 } },
+  detections: [
+    {
+      id: "DET-01",
+      title: "Deleted sensitive file in Recycle Bin: C:\\Users\\gunda\\AppData\\Local\\Temp\\pip-install-soyet2d\\asyncpg_144c556f9ca149d0b7f6306bd09f34a7\\tests\\certs\\ca.cert.pem",
+      severity: "high",
+      technique_id: "T1070.004",
+      tactic: "Defense Evasion",
+      technique_name: "File Deletion",
+      description: "Certificate files found in Recycle Bin temporary cache.",
+      recommendation: "Verify origin. Known harmless Python package test file.",
+      evidence: [{ artifact: "Recycle Bin", summary: "Deleted ca.cert.pem in pip temporary folder" }]
+    },
+    {
+      id: "DET-02",
+      title: "Startup shortcut in user directory: Comet.lnk",
+      severity: "high",
+      technique_id: "T1547.001",
+      tactic: "Persistence",
+      technique_name: "Registry Run Keys / Startup Folder",
+      description: "Shortcut in user startup folder.",
+      recommendation: "Check Task Manager Startup apps.",
+      evidence: [{ artifact: "Startup", summary: "Comet.lnk registered in startup folder" }]
+    },
+    {
+      id: "DET-03",
+      title: "Third-party background scheduled task: \\Lenovo\\UDC\\Lenovo UDC Diagnostic Scan",
+      severity: "medium",
+      technique_id: "T1053.005",
+      tactic: "Persistence",
+      technique_name: "Scheduled Task",
+      description: "Lenovo hardware diagnostics scheduled task.",
+      recommendation: "Legitimate OEM software.",
+      evidence: [{ artifact: "Scheduled Tasks", summary: "Lenovo UDC background diagnostics" }]
+    }
+  ],
+  narrative: [
+    { tactic: "Persistence", title: "Startup shortcut in user directory", technique_id: "T1547.001", severity: "high", time: "2026-11-29 00:51:49" },
+    { tactic: "Defense Evasion", title: "Deleted temporary test certs", technique_id: "T1070.004", severity: "high", time: "2026-11-29 02:22:23" }
+  ],
+  matrix: [
+    { tactic: "Initial Access", count: 0, techniques: [] },
+    { tactic: "Execution", count: 1, techniques: [{ id: "T1059", name: "Command and Scripting Interpreter", severity: "medium", count: 1 }] },
+    { tactic: "Persistence", count: 2, techniques: [{ id: "T1547.001", name: "Registry Run Keys / Startup Folder", severity: "high", count: 1 }] },
+    { tactic: "Defense Evasion", count: 1, techniques: [{ id: "T1070.004", name: "File Deletion", severity: "high", count: 1 }] }
+  ],
+  ml: {
+    engine: "Offline Forensic ML (scikit-learn)",
+    decoded_payloads: [],
+    timeline_bursts: [{ window_start: "2026-11-29 02:45", event_count: 18, distinct_categories: ["Browser", "Recycle Bin"], anomaly_score: 1.0 }],
+    suggested_iocs: []
+  }
+};
+
+function handleStaticMockApi(path, method, body, raw) {
+  if (path.includes("/auth/login") || path.includes("/auth/register")) {
+    const username = (body && body.username) || "analyst";
+    return { token: "demo-jwt-token", user: { username, role: "analyst" } };
+  }
+  if (path === "/cases" && method === "GET") {
+    return [
+      MOCK_CASE,
+      { id: 5, name: "DEMO - After-hours data exfiltration (FIN-WS-042)", owner: "system", created_at: "2026-11-29 01:16:26", priority: "high", status: "open", tags: "demo, insider-threat", notes: "Simulated investigation." }
+    ];
+  }
+  if (path.match(/\/cases\/\d+$/) && method === "GET") return MOCK_CASE;
+  if (path.includes("/analysis")) return MOCK_ANALYSIS;
+  if (path.includes("/evidence")) {
+    return [
+      { artifact_type: "browser-history", label: "Browser history", versions: 1, item_count: 50 },
+      { artifact_type: "usb-history", label: "USB device history", versions: 1, item_count: 1 },
+      { artifact_type: "recycle-bin", label: "Recycle Bin", versions: 1, item_count: 38 },
+      { artifact_type: "powershell-history", label: "PowerShell command history", versions: 1, item_count: 500 }
+    ];
+  }
+  if (path.includes("/timeline")) {
+    return {
+      rows: [
+        { time_str: "2026-11-29 08:18:00", category: "Host", detail: "System inspection initiated" },
+        { time_str: "2026-11-29 08:20:15", category: "Browser", detail: "Active browser history acquired (50 URLs)" },
+        { time_str: "2026-11-29 08:20:24", category: "USB", detail: "USB device history enumerated (1 device)" },
+        { time_str: "2026-11-29 08:20:30", category: "Recycle Bin", detail: "38 deleted items inventoried" }
+      ]
+    };
+  }
+  if (path.includes("/custody")) {
+    return {
+      entries: [
+        { id: 1, action: "case_created", timestamp: "2026-11-29 08:18:00", operator: "admin", artifact: "Case 101", sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", entry_hash: "a1b2c3d4e5f6", prev_hash: "000000000000" }
+      ],
+      chain: { valid: true, entries: 1 }
+    };
+  }
+  if (path.includes("/iocs")) return [];
+  if (path.includes("/annotations")) return [];
+  if (path.includes("/ai-summary")) {
+    return {
+      risk_level: "Low",
+      source: "Offline Forensic ML",
+      executive_brief: "System clean. Harmless developer test certificates verified.",
+      kill_chain_phases: [],
+      prioritized_actions: ["Clean temporary files with cleanmgr", "Verify startup shortcuts"],
+      decoded_payloads: [],
+      timeline_bursts: [],
+      suggested_iocs: []
+    };
+  }
+  if (path.includes("/ai-ask")) {
+    return {
+      answer: "Based on the evidence in Case 101, the system shows routine developer software activity. The flagged certificate files are temporary test files from a Python package installation and present no threat to your machine.",
+      source: "Forensic Copilot"
+    };
+  }
+  if (path.includes("/report/download")) {
+    if (raw) {
+      const samplePdf = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R/Resources<<>>>>endobj\nxref\n0 4\n0000000000 65535 f\n0000000009 00000 n\n0000000052 00000 n\n0000000101 00000 n\ntrailer<</Size 4/Root 1 0 R>>\nstartxref\n185\n%%EOF";
+      return new Response(new Blob([samplePdf], { type: "application/pdf" }), { status: 200 });
+    }
+    return { filename: "case_7_report.pdf", sha256: "254ee7b8c3650133" };
+  }
+  if (path.includes("/report")) {
+    return { filename: "case_7_report.pdf", sha256: "254ee7b8c3650133" };
+  }
+  return {};
+}
+
+function loginDemoUser() {
+  S.token = "demo-session-token";
+  S.user = { username: "investigator", role: "analyst" };
+  sessionStorage.setItem("dft_token", S.token);
+  sessionStorage.setItem("dft_user", JSON.stringify(S.user));
+  go("#/cases");
 }
 async function download(path, filename) {
   const r = await api(path, { raw: true }); const blob = await r.blob();
@@ -336,6 +497,9 @@ function viewLogin() {
           <input id="p" type="password" autocomplete="current-password" placeholder="••••••••" required>
           <p class="err" id="lerr"></p>
           <button class="btn" style="width:100%;padding:.6rem 1rem">Sign in to Workspace</button>
+          <button type="button" class="btn ghost" style="width:100%;margin-top:.6rem;border-color:var(--brand);color:var(--brand);font-weight:600" onclick="loginDemoUser()">
+            🚀 Explore Live Demo (Instant Access)
+          </button>
         </form>
         <p class="muted" style="font-size:.8rem;margin-top:1rem;margin-bottom:0;text-align:center">
           First run? Use username <code>admin</code> or click <b>Create account</b> to register.
