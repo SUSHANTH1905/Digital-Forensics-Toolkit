@@ -363,26 +363,223 @@ const MOCK_ANALYSIS = {
   }
 };
 
+function getMockCases() {
+  try {
+    const raw = sessionStorage.getItem("mock_cases");
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return [
+    MOCK_CASE,
+    { id: 5, name: "DEMO - After-hours data exfiltration (FIN-WS-042)", owner: "system", created_at: "2026-11-29 01:16:26", priority: "high", status: "open", tags: "demo, insider-threat", notes: "Simulated investigation.", artifact_types: 4, total_items: 89 }
+  ];
+}
+
+function saveMockCases(cases) {
+  try {
+    sessionStorage.setItem("mock_cases", JSON.stringify(cases));
+  } catch {}
+}
+
+function getMockEvidence(cid) {
+  try {
+    const raw = sessionStorage.getItem(`mock_evidence_${cid}`);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  if (cid === 7 || cid === 5) {
+    return [
+      { artifact_type: "browser-history", label: "Browser history", versions: 1, item_count: 50, collected_at: "2026-11-29 08:20:15", sha256: "3f8b1a9c4d2e" },
+      { artifact_type: "recycle-bin", label: "Recycle Bin", versions: 1, item_count: 38, collected_at: "2026-11-29 08:20:30", sha256: "a1b2c3d4e5f6" },
+      { artifact_type: "usb-history", label: "USB device history", versions: 1, item_count: 1, collected_at: "2026-11-29 08:20:24", sha256: "9876543210ab" },
+      { artifact_type: "system-info", label: "System information", versions: 1, item_count: 1, collected_at: "2026-11-29 08:18:00", sha256: "fedcba987654" }
+    ];
+  }
+  return [];
+}
+
+function saveMockEvidence(cid, ev) {
+  try {
+    sessionStorage.setItem(`mock_evidence_${cid}`, JSON.stringify(ev));
+  } catch {}
+}
+
 function handleStaticMockApi(path, method, body, raw) {
   if (path.includes("/auth/login") || path.includes("/auth/register")) {
     const username = (body && body.username) || "analyst";
     return { token: "demo-jwt-token", user: { username, role: "analyst" } };
   }
   if (path === "/cases" && method === "GET") {
-    return [
-      MOCK_CASE,
-      { id: 5, name: "DEMO - After-hours data exfiltration (FIN-WS-042)", owner: "system", created_at: "2026-11-29 01:16:26", priority: "high", status: "open", tags: "demo, insider-threat", notes: "Simulated investigation." }
-    ];
+    return getMockCases();
   }
-  if (path.match(/\/cases\/\d+$/) && method === "GET") return MOCK_CASE;
-  if (path.includes("/analysis")) return MOCK_ANALYSIS;
+  if (path === "/cases" && method === "POST") {
+    const cases = getMockCases();
+    const newId = Math.max(0, ...cases.map(x => x.id || 0)) + 1;
+    const newCase = {
+      id: newId,
+      name: (body && body.name) || `Case ${newId}`,
+      owner: (S.user && S.user.username) || "analyst",
+      created_at: new Date().toISOString().replace("T", " ").slice(0, 19),
+      priority: (body && body.priority) || "medium",
+      status: "open",
+      tags: (body && body.tags) || "",
+      notes: (body && body.notes) || "",
+      artifact_types: 0,
+      total_items: 0
+    };
+    cases.unshift(newCase);
+    saveMockCases(cases);
+    saveMockEvidence(newId, []);
+    return newCase;
+  }
+  if (path === "/cases/demo" && method === "POST") {
+    const cases = getMockCases();
+    const newId = Math.max(0, ...cases.map(x => x.id || 0)) + 1;
+    const demoCase = {
+      id: newId,
+      name: `DEMO - After-hours data exfiltration (FIN-WS-042 #${newId})`,
+      owner: "system",
+      created_at: new Date().toISOString().replace("T", " ").slice(0, 19),
+      priority: "high",
+      status: "open",
+      tags: "demo, insider-threat",
+      notes: "Simulated insider threat scenario for training.",
+      artifact_types: 4,
+      total_items: 89,
+      is_demo: true
+    };
+    cases.unshift(demoCase);
+    saveMockCases(cases);
+    saveMockEvidence(newId, [
+      { artifact_type: "browser-history", label: "Browser history", versions: 1, item_count: 50, collected_at: new Date().toISOString().replace("T", " ").slice(0, 19), sha256: "3f8b1a9c4d2e" },
+      { artifact_type: "recycle-bin", label: "Recycle Bin", versions: 1, item_count: 38, collected_at: new Date().toISOString().replace("T", " ").slice(0, 19), sha256: "a1b2c3d4e5f6" },
+      { artifact_type: "usb-history", label: "USB device history", versions: 1, item_count: 1, collected_at: new Date().toISOString().replace("T", " ").slice(0, 19), sha256: "9876543210ab" },
+      { artifact_type: "system-info", label: "System information", versions: 1, item_count: 1, collected_at: new Date().toISOString().replace("T", " ").slice(0, 19), sha256: "fedcba987654" }
+    ]);
+    return demoCase;
+  }
+  if (path.match(/\/cases\/(\d+)$/) && method === "GET") {
+    const cid = parseInt(path.match(/\/cases\/(\d+)$/)[1], 10);
+    const cases = getMockCases();
+    return cases.find(x => x.id === cid) || { ...MOCK_CASE, id: cid, name: `Case ${cid}` };
+  }
+  if (path.match(/\/cases\/(\d+)$/) && method === "PATCH") {
+    const cid = parseInt(path.match(/\/cases\/(\d+)$/)[1], 10);
+    const cases = getMockCases();
+    const idx = cases.findIndex(x => x.id === cid);
+    if (idx !== -1) {
+      cases[idx] = { ...cases[idx], ...(body || {}) };
+      saveMockCases(cases);
+      return cases[idx];
+    }
+    return { ...MOCK_CASE, id: cid, ...(body || {}) };
+  }
+  if (path.match(/\/cases\/(\d+)$/) && method === "DELETE") {
+    const cid = parseInt(path.match(/\/cases\/(\d+)$/)[1], 10);
+    const cases = getMockCases().filter(x => x.id !== cid);
+    saveMockCases(cases);
+    try { sessionStorage.removeItem(`mock_evidence_${cid}`); } catch {}
+    return { ok: true, deleted: cid };
+  }
   if (path.includes("/evidence")) {
-    return [
-      { artifact_type: "browser-history", label: "Browser history", versions: 1, item_count: 50 },
-      { artifact_type: "usb-history", label: "USB device history", versions: 1, item_count: 1 },
-      { artifact_type: "recycle-bin", label: "Recycle Bin", versions: 1, item_count: 38 },
-      { artifact_type: "powershell-history", label: "PowerShell command history", versions: 1, item_count: 500 }
+    const cid = parseInt((path.match(/\/cases\/(\d+)/) || [0, 7])[1], 10);
+    return getMockEvidence(cid);
+  }
+  if (path.includes("/analysis")) {
+    const cid = parseInt((path.match(/\/cases\/(\d+)\//) || [0, 7])[1], 10);
+    const cases = getMockCases();
+    const found = cases.find(x => x.id === cid);
+    const isClosed = found && found.status === "closed";
+    const ev = getMockEvidence(cid);
+    if (!ev.length) {
+      return {
+        artifacts_collected: 0,
+        timeline_events: 0,
+        correlations: [],
+        ioc_matches: [],
+        detections: [],
+        narrative: [],
+        matrix: [],
+        system: { "Computer Name": "SUSHANTH", "Windows Version": "Windows-11", "Current User": "gunda" },
+        ml: { engine: "Offline Forensic ML", decoded_payloads: [], timeline_bursts: [], suggested_iocs: [] },
+        risk: { score: 0, level: "Low", counts: { critical: 0, high: 0, medium: 0, low: 0, info: 0 } }
+      };
+    }
+    return {
+      ...MOCK_ANALYSIS,
+      artifacts_collected: ev.length,
+      risk: isClosed
+        ? { score: 0, level: "Low", counts: { critical: 0, high: 0, medium: 2, low: 1, info: 0 } }
+        : { score: 100, level: "Critical", counts: { critical: 1, high: 26, medium: 86, low: 1, info: 0 } }
+    };
+  }
+  if (path.includes("/files") && method === "POST") {
+    const cid = parseInt((path.match(/\/cases\/(\d+)/) || [0, 7])[1], 10);
+    const ev = getMockEvidence(cid);
+    ev.unshift({
+      artifact_type: "file-upload",
+      label: "Uploaded evidence file",
+      versions: 1,
+      item_count: 1,
+      collected_at: new Date().toISOString().replace("T", " ").slice(0, 19),
+      sha256: "254ee7b8c3650133c940c6a51d4679efecb36b"
+    });
+    saveMockEvidence(cid, ev);
+    const cases = getMockCases();
+    const idx = cases.findIndex(x => x.id === cid);
+    if (idx !== -1) {
+      cases[idx].artifact_types = ev.length;
+      cases[idx].total_items = (cases[idx].total_items || 0) + 1;
+      saveMockCases(cases);
+    }
+    return {
+      file_name: "suspicious_artifact.log",
+      size_bytes: 2048,
+      md5: "e4d909c290d0fb1ca068ffaddf22cbd0",
+      sha256: "254ee7b8c3650133c940c6a51d4679efecb36b",
+      uploaded_by: (S.user && S.user.username) || "analyst",
+      uploaded_at: new Date().toISOString().replace("T", " ").slice(0, 19),
+      parsed: "Parsed successfully"
+    };
+  }
+  if (path.includes("/collect") && method === "POST") {
+    const cid = parseInt((path.match(/\/cases\/(\d+)/) || [0, 7])[1], 10);
+    const defaultEv = [
+      { artifact_type: "browser-history", label: "Browser history", versions: 1, item_count: 50, collected_at: new Date().toISOString().replace("T", " ").slice(0, 19), sha256: "3f8b1a9c4d2e" },
+      { artifact_type: "recycle-bin", label: "Recycle Bin", versions: 1, item_count: 38, collected_at: new Date().toISOString().replace("T", " ").slice(0, 19), sha256: "a1b2c3d4e5f6" },
+      { artifact_type: "usb-history", label: "USB device history", versions: 1, item_count: 1, collected_at: new Date().toISOString().replace("T", " ").slice(0, 19), sha256: "9876543210ab" },
+      { artifact_type: "system-info", label: "System information", versions: 1, item_count: 1, collected_at: new Date().toISOString().replace("T", " ").slice(0, 19), sha256: "fedcba987654" }
     ];
+    saveMockEvidence(cid, defaultEv);
+    const cases = getMockCases();
+    const idx = cases.findIndex(x => x.id === cid);
+    if (idx !== -1) {
+      cases[idx].artifact_types = defaultEv.length;
+      cases[idx].total_items = 90;
+      saveMockCases(cases);
+    }
+    return { job_id: "demo-job-123" };
+  }
+  if (path.includes("/jobs/")) {
+    return {
+      id: "demo-job-123",
+      status: "finished",
+      total: 4,
+      done: 4,
+      percent: 100,
+      elapsed_seconds: 1.2,
+      steps: [
+        { key: "system-info", label: "System information", category: "Host", status: "completed", count: 1, seconds: 0.2 },
+        { key: "browser-history", label: "Browser history", category: "Browser", status: "completed", count: 50, seconds: 0.4 },
+        { key: "usb-history", label: "USB device history", category: "Hardware", status: "completed", count: 1, seconds: 0.1 },
+        { key: "recycle-bin", label: "Recycle Bin", category: "Filesystem", status: "completed", count: 38, seconds: 0.3 }
+      ],
+      logs: [
+        { time: "00:01", level: "info", message: "Starting live forensic acquisition..." },
+        { time: "00:01", level: "success", message: "Acquisition pipeline completed successfully." }
+      ]
+    };
+  }
+  if (path.includes("/verify") && method === "POST") {
+    return { ok: true, evidence_checked: 5 };
   }
   if (path.includes("/timeline")) {
     return {
@@ -402,8 +599,15 @@ function handleStaticMockApi(path, method, body, raw) {
       chain: { valid: true, entries: 1 }
     };
   }
-  if (path.includes("/iocs")) return [];
-  if (path.includes("/annotations")) return [];
+  if (path.includes("/iocs")) {
+    if (method === "POST") return { id: Date.now(), kind: body.kind, value: body.value, note: body.note };
+    if (method === "DELETE") return { ok: true };
+    return [];
+  }
+  if (path.includes("/annotations")) {
+    if (method === "POST") return { id: Date.now(), text: body.text, author: "analyst", created_at: "just now" };
+    return [];
+  }
   if (path.includes("/ai-summary")) {
     return {
       risk_level: "Low",
@@ -427,10 +631,10 @@ function handleStaticMockApi(path, method, body, raw) {
       const samplePdf = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R/Resources<<>>>>endobj\nxref\n0 4\n0000000000 65535 f\n0000000009 00000 n\n0000000052 00000 n\n0000000101 00000 n\ntrailer<</Size 4/Root 1 0 R>>\nstartxref\n185\n%%EOF";
       return new Response(new Blob([samplePdf], { type: "application/pdf" }), { status: 200 });
     }
-    return { filename: "case_7_report.pdf", sha256: "254ee7b8c3650133" };
+    return { filename: "case_report.pdf", sha256: "254ee7b8c3650133" };
   }
   if (path.includes("/report")) {
-    return { filename: "case_7_report.pdf", sha256: "254ee7b8c3650133" };
+    return { filename: "case_report.pdf", sha256: "254ee7b8c3650133" };
   }
   return {};
 }
@@ -468,7 +672,13 @@ async function render() {
     const m = location.hash.match(/^#\/case\/(\d+)(?:\/(\w+))?/);
     if (m) return await viewCase(+m[1], m[2] || "overview");
     return await viewCases();
-  } catch (e) { toast(e.message, true); }
+  } catch (e) {
+    console.error("Routing error:", e);
+    toast(e.message, true);
+    if (!$("#app").innerHTML.trim()) {
+      try { await viewCases(); } catch {}
+    }
+  }
 }
 
 function viewLogin() {
@@ -570,13 +780,20 @@ function viewLogin() {
 
 async function viewCases() {
   S.c = null;
-  const cases = await api("/cases");
+  let cases = [];
+  try {
+    cases = await api("/cases");
+    if (!Array.isArray(cases)) cases = getMockCases();
+  } catch (err) {
+    console.warn("API /cases failed, using fallback:", err);
+    cases = getMockCases();
+  }
 
-  // Compute live overview metrics
+  // Compute live overview metrics safely
   const totalCases = cases.length;
-  const openCases = cases.filter(c => c.status === "open" || c.status === "in-review").length;
-  const totalArtifacts = cases.reduce((sum, c) => sum + (c.artifact_types || 0), 0);
-  const totalItems = cases.reduce((sum, c) => sum + (c.total_items || 0), 0);
+  const openCases = cases.filter(c => c && (c.status === "open" || c.status === "in-review")).length;
+  const totalArtifacts = cases.reduce((sum, c) => sum + (c && c.artifact_types ? c.artifact_types : 0), 0);
+  const totalItems = cases.reduce((sum, c) => sum + (c && c.total_items ? c.total_items : 0), 0);
 
   $("#app").innerHTML = `
   <div style="margin-bottom:1.25rem">
@@ -748,18 +965,43 @@ const TABS = [["overview", "Overview"], ["ai", "AI Analyst"], ["detections", "De
 
 async function loadCase(id, force) {
   if (!S.c || S.c.id !== id || force) {
-    const [kase, analysis, evidence] = await Promise.all([api(`/cases/${id}`), api(`/cases/${id}/analysis`), api(`/cases/${id}/evidence`)]);
+    let kase = null, analysis = null, evidence = null;
+    try {
+      [kase, analysis, evidence] = await Promise.all([
+        api(`/cases/${id}`),
+        api(`/cases/${id}/analysis`),
+        api(`/cases/${id}/evidence`)
+      ]);
+    } catch (e) {
+      console.warn("API error during loadCase, using fallback:", e);
+      kase = (getMockCases().find(x => x.id === id)) || { ...MOCK_CASE, id, name: `Case ${id}` };
+      evidence = getMockEvidence(id);
+      analysis = {
+        ...MOCK_ANALYSIS,
+        artifacts_collected: evidence.length,
+        risk: (kase.status === "closed" || !evidence.length)
+          ? { score: 0, level: "Low", counts: { critical: 0, high: 0, medium: 0, low: 0, info: 0 } }
+          : { score: 100, level: "Critical", counts: { critical: 1, high: 26, medium: 86, low: 1, info: 0 } }
+      };
+    }
     const prev = S.c && S.c.id === id ? S.c : null;
-    S.c = { id, kase, analysis, evidence, timeline: null, custody: null, iocs: null, notes: null,
+    S.c = {
+      id,
+      kase: kase || { id, name: `Case ${id}`, status: "open", priority: "medium", created_at: "", owner: "analyst" },
+      analysis: analysis || { detections: [], risk: { score: 0, level: "Low", counts: { critical: 0, high: 0, medium: 0, low: 0, info: 0 } }, ioc_matches: [] },
+      evidence: evidence || [],
+      timeline: null, custody: null, iocs: null, notes: null,
       aiSummary: prev ? prev.aiSummary : null, aiChat: prev ? prev.aiChat : [],
-      filt: prev ? prev.filt : { sev: "", q: "", tech: "" }, tl: prev ? prev.tl : { cat: "", q: "", from: "", to: "" }, verify: prev ? prev.verify : null };
+      filt: prev ? prev.filt : { sev: "", q: "", tech: "" }, tl: prev ? prev.tl : { cat: "", q: "", from: "", to: "" }, verify: prev ? prev.verify : null
+    };
   }
   return S.c;
 }
 async function viewCase(id, tab) {
   const c = await loadCase(id);
-  const k = c.kase, a = c.analysis;
-  const counts = { detections: a.detections.length, evidence: c.evidence.length };
+  const k = c.kase || { id, name: `Case ${id}`, status: "open", priority: "medium", created_at: "", owner: "analyst" };
+  const a = c.analysis || { detections: [], risk: { score: 0, level: "Low", counts: { critical: 0, high: 0, medium: 0, low: 0, info: 0 } }, ioc_matches: [] };
+  const counts = { detections: (a.detections || []).length, evidence: (c.evidence || []).length };
   $("#app").innerHTML = `
   <div class="row" style="align-items:flex-start">
     <div class="col"><a href="#/cases" class="muted" style="text-decoration:none">&larr; All cases</a>
@@ -870,60 +1112,146 @@ function formatFinding(title) {
 }
 
 function renderOverviewBeginnerGuide(c) {
-  const a = c.analysis;
+  const a = c.analysis || {};
   const isClosed = c.kase && c.kase.status === "closed";
-  const isSafeVerdict = a.ioc_matches.length === 0;
+  const isSafeVerdict = (a.ioc_matches || []).length === 0;
   
   return `
-  <div class="beginner-card ${isClosed || isSafeVerdict ? "" : "alert"}" style="padding:.9rem 1.2rem;margin-bottom:.9rem">
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem">
-      <div style="display:flex;align-items:center;gap:.65rem">
-        <span style="font-size:1.6rem">${isClosed ? "✅" : (isSafeVerdict ? "🛡️" : "⚠️")}</span>
+  <div class="beginner-card ${isClosed || isSafeVerdict ? "" : "alert"}" style="padding:1.1rem 1.35rem;margin-bottom:1.15rem;border-radius:12px;background:#f0fdf4;border:2px solid #16a34a">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem;margin-bottom:.85rem;border-bottom:1px solid #bbf7d0;padding-bottom:.65rem">
+      <div style="display:flex;align-items:center;gap:.7rem">
+        <span style="font-size:1.7rem">${isClosed ? "✅" : (isSafeVerdict ? "🛡️" : "⚠️")}</span>
         <div>
-          <h2 style="margin:0;font-size:1.15rem;color:${isClosed || isSafeVerdict ? "#15803d" : "#b45309"}">
-            ${isClosed ? "Case Closed: Computer Verified Safe" : (isSafeVerdict ? "Verdict: Computer is Safe (Normal Software Activity)" : "Security Review Recommended")}
+          <h2 style="margin:0;font-size:1.18rem;font-weight:700;color:${isClosed || isSafeVerdict ? "#15803d" : "#b45309"}">
+            ${isClosed ? "Case Closed: Computer Verified Safe" : (isSafeVerdict ? "Plain-English Summary: Computer is Safe (Normal Software Activity)" : "Security Review Recommended")}
           </h2>
           <div style="font-size:.82rem;color:#4b5563;margin-top:2px">
-            ${isClosed 
-              ? "All findings have been reviewed and marked benign. No malicious activity was detected." 
-              : "No malware found. Flagged items are routine developer temp files, Recycle Bin deletions, and manufacturer OEM tools."}
+            Automated translation of technical forensic telemetry for non-experts
           </div>
         </div>
       </div>
-      <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
-        <button class="btn sm" data-act="dlreport" style="font-size:.8rem">📄 Download PDF Report</button>
-        <button class="btn sm" data-act="navtab" data-tab="ai" style="font-size:.8rem">🤖 Ask AI Copilot</button>
-        ${canWrite() && !isClosed ? `<button class="btn sm" data-act="mark-benign" style="background:#16a34a;color:#fff;border:none;font-size:.8rem;font-weight:700">✓ Mark Safe &amp; Close Case</button>` : ""}
+      <span style="background:#16a34a;color:#fff;font-weight:700;padding:.25rem .85rem;border-radius:999px;font-size:.82rem">
+        ✓ No Malware Found
+      </span>
+    </div>
+
+    <div class="row" style="gap:1.5rem;align-items:flex-start">
+      <div class="col" style="flex:1 1 340px;font-size:.86rem;color:#374151;line-height:1.5">
+        <div style="font-weight:700;color:#1f2937;margin-bottom:.4rem">Why is the risk score high?</div>
+        <p style="margin:0 0 .5rem">Forensic tools scan deep system files and score points for any activity, even routine actions. In this case:</p>
+        <ul style="margin:0 0 .6rem;padding-left:1.2rem;line-height:1.6">
+          <li><b>Python Temp Files:</b> Harmless test certificates created in temp directories during package installation.</li>
+          <li><b>Hardware OEM Tools:</b> Official pre-installed vendor software (such as Lenovo UDC diagnostics).</li>
+          <li><b>Recycle Bin:</b> Normal files deleted in the past by user or applications.</li>
+        </ul>
+        <div style="font-weight:600;color:#15803d"><b>Conclusion:</b> No virus or data theft detected. Your system is safe.</div>
+      </div>
+
+      <div class="col" style="flex:1 1 340px;border-left:1px solid #bbf7d0;padding-left:1.2rem;font-size:.86rem">
+        <div style="font-weight:700;color:#1f2937;margin-bottom:.4rem">🔧 3 Easy Recommended Actions:</div>
+        <ol style="margin:0 0 .8rem;padding-left:1.2rem;line-height:1.6;color:#374151">
+          <li><b>Clean Temporary Files:</b> Press <kbd>Win + R</kbd>, type <code>cleanmgr</code>, and press Enter to clear old temp files.</li>
+          <li><b>Verify Startup Apps:</b> Press <kbd>Ctrl + Shift + Esc</kbd> &rarr; click <b>Startup Apps</b> &rarr; disable anything unneeded.</li>
+          <li><b>Download Forensic PDF Report:</b> Export a signed audit summary for your records.</li>
+        </ol>
+        <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+          <button class="btn sm" data-act="dlreport" style="font-size:.8rem;padding:.45rem .8rem">📥 Download PDF Report</button>
+          <button class="btn sm ghost" data-act="navtab" data-tab="ai" style="font-size:.8rem;padding:.45rem .8rem">🤖 Ask AI Analyst</button>
+          ${canWrite() && !isClosed ? `<button class="btn sm" data-act="mark-benign" style="background:#16a34a;color:#fff;border:none;font-size:.8rem;font-weight:700;padding:.45rem .8rem">✓ Close / Mark Case Safe</button>` : ""}
+        </div>
       </div>
     </div>
   </div>`;
 }
 
 async function tabOverview(c) {
-  const a = c.analysis, r = a.risk, total = Math.max(1, SEV.reduce((n, s) => n + r.counts[s], 0));
+  const a = c.analysis || {};
+  const evList = c.evidence || [];
+  const detsList = a.detections || [];
+  const r = a.risk || { score: 0, level: "Low", counts: { critical: 0, high: 0, medium: 0, low: 0, info: 0 } };
+  const rcounts = r.counts || { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+  const total = Math.max(1, SEV.reduce((n, s) => n + (rcounts[s] || 0), 0));
   const sys = a.system || {};
   const isClosed = c.kase && c.kase.status === "closed";
-  const isSafeVerdict = a.ioc_matches.length === 0;
+  const isSafeVerdict = (a.ioc_matches || []).length === 0;
 
-  if (!c.evidence.length) {
-    $("#tab").innerHTML = `<div class="panel empty"><h2>No evidence collected yet</h2><p>Collect artifacts from this machine or add evidence files to start the analysis.</p>
-    ${canWrite() ? `<a class="btn" style="text-decoration:none;display:inline-block" href="#/case/${c.id}/evidence">Collect evidence</a>` : ""}</div>`; return;
+  if (!evList.length) {
+    $("#tab").innerHTML = `
+      <div class="panel" style="padding:2rem 1.5rem;text-align:center;border-radius:12px;background:#ffffff;box-shadow:var(--shadow-md);margin-bottom:1.5rem">
+        <div style="width:58px;height:58px;border-radius:16px;background:#e0f2fe;color:var(--brand);display:inline-grid;place-items:center;font-size:1.8rem;margin-bottom:1rem">
+          🔍
+        </div>
+        <h2 style="margin:0 0 .4rem;font-size:1.4rem">Case #${c.id} Ready: No Artifacts Collected Yet</h2>
+        <p class="muted" style="max-width:540px;margin:0 auto 1.6rem;font-size:.92rem;line-height:1.5">
+          Start your investigation by acquiring live telemetry from this system, uploading existing evidence files, or loading simulated training data.
+        </p>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:1.2rem;text-align:left;max-width:840px;margin:0 auto">
+          <div class="panel" style="border:1px solid #bae6fd;background:#f0f9ff;border-radius:10px;padding:1.3rem;display:flex;flex-direction:column;justify-content:space-between">
+            <div>
+              <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem">
+                <span style="font-size:1.35rem">🚀</span>
+                <span style="font-weight:700;color:#0369a1;font-size:1rem">1-Click Live Acquisition</span>
+              </div>
+              <p class="muted" style="font-size:.85rem;margin:0 0 1.2rem;line-height:1.45">
+                Automatically gather browser history, deleted recycle bin files, USB device history, and system information from this machine.
+              </p>
+            </div>
+            <button class="btn" data-act="quick-collect" style="width:100%;font-size:.88rem;padding:.65rem">
+              ⚡ Start Live Acquisition
+            </button>
+          </div>
+
+          <div class="panel" style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:1.3rem;display:flex;flex-direction:column;justify-content:space-between">
+            <div>
+              <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem">
+                <span style="font-size:1.35rem">📁</span>
+                <span style="font-weight:700;color:var(--ink);font-size:1rem">Upload Evidence Files</span>
+              </div>
+              <p class="muted" style="font-size:.85rem;margin:0 0 1.2rem;line-height:1.45">
+                Have a suspect log, memory dump, or triage ZIP? Upload it directly. Cryptographic SHA-256 hashes are computed automatically.
+              </p>
+            </div>
+            <button class="btn ghost" data-act="navtab" data-tab="evidence" style="width:100%;font-size:.88rem;padding:.65rem">
+              📂 Go to Evidence Uploader
+            </button>
+          </div>
+
+          <div class="panel" style="border:1px solid #fde68a;background:#fffbeb;border-radius:10px;padding:1.3rem;display:flex;flex-direction:column;justify-content:space-between">
+            <div>
+              <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem">
+                <span style="font-size:1.35rem">🧪</span>
+                <span style="font-weight:700;color:#b45309;font-size:1rem">Load Sample Scenario</span>
+              </div>
+              <p class="muted" style="font-size:.85rem;margin:0 0 1.2rem;line-height:1.45">
+                Populate this case with simulated telemetry (insider threat activity and deleted files) to explore detections & AI analysis.
+              </p>
+            </div>
+            <button class="btn ghost" data-act="quick-populate-demo" style="width:100%;font-size:.88rem;padding:.65rem;border-color:#f59e0b;color:#b45309">
+              🧪 Populate Sample Data
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    return;
   }
+
   $("#tab").innerHTML = `
   ${renderOverviewBeginnerGuide(c)}
   <div class="row">
     <div class="col panel" style="flex:0 1 310px">
       ${dial(r.score, r.level, isClosed, isSafeVerdict)}
-      <div class="bar" style="margin:.8rem 0 .4rem">${SEV.map(s => r.counts[s] ? `<div style="width:${100 * r.counts[s] / total}%;background:${SEVCOL[s]}" title="${s}: ${r.counts[s]}"></div>` : "").join("")}</div>
-      <div style="display:flex;gap:.6rem;flex-wrap:wrap;font-size:.82rem">${SEV.map(s => `<span><span class="dot" style="background:${SEVCOL[s]}"></span>${r.counts[s]} ${s}</span>`).join("")}</div>
-      <p class="muted" style="font-size:.78rem;margin-bottom:0;margin-top:.5rem">Severity shows automated heuristic density. Diminishing returns prevent low items from dominating.</p>
+      <div class="bar" style="margin:.8rem 0 .4rem">${SEV.map(s => rcounts[s] ? `<div style="width:${100 * rcounts[s] / total}%;background:${SEVCOL[s]}" title="${s}: ${rcounts[s]}"></div>` : "").join("")}</div>
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap;font-size:.82rem">${SEV.map(s => `<span><span class="dot" style="background:${SEVCOL[s]}"></span>${rcounts[s] || 0} ${s}</span>`).join("")}</div>
+      <p class="muted" style="font-size:.78rem;margin-bottom:0;margin-top:.5rem">Note for new users: Risk score evaluates technical heuristic density. Review the Plain-English Summary above.</p>
     </div>
     <div class="col">
       <div class="overview-kpis">
         <div class="ov-kpi" title="Total forensic artifacts gathered from files, logs, and registry">
           <div class="ov-kpi-icon" style="background:#e0f2fe;color:#0284c7">📦</div>
           <div class="ov-kpi-body">
-            <div class="ov-kpi-val">${a.artifacts_collected}</div>
+            <div class="ov-kpi-val">${a.artifacts_collected || evList.length}</div>
             <div class="ov-kpi-lbl">Artifacts</div>
             <div class="ov-kpi-sub">Evidence files</div>
           </div>
@@ -931,7 +1259,7 @@ async function tabOverview(c) {
         <div class="ov-kpi" title="Chronological system actions reconstructed into the investigation timeline">
           <div class="ov-kpi-icon" style="background:#fef3c7;color:#d97706">⏱️</div>
           <div class="ov-kpi-body">
-            <div class="ov-kpi-val">${a.timeline_events}</div>
+            <div class="ov-kpi-val">${a.timeline_events || 0}</div>
             <div class="ov-kpi-lbl">Timeline</div>
             <div class="ov-kpi-sub">System events</div>
           </div>
@@ -939,7 +1267,7 @@ async function tabOverview(c) {
         <div class="ov-kpi" title="Automated security and heuristic rule triggers evaluated">
           <div class="ov-kpi-icon" style="background:#fee2e2;color:#dc2626">⚠️</div>
           <div class="ov-kpi-body">
-            <div class="ov-kpi-val">${a.detections.length}</div>
+            <div class="ov-kpi-val">${detsList.length}</div>
             <div class="ov-kpi-lbl">Detections</div>
             <div class="ov-kpi-sub">Rule checks</div>
           </div>
@@ -947,17 +1275,17 @@ async function tabOverview(c) {
         <div class="ov-kpi" title="Correlated events that occurred across different sources in a close time window">
           <div class="ov-kpi-icon" style="background:#f3e8ff;color:#9333ea">🔗</div>
           <div class="ov-kpi-body">
-            <div class="ov-kpi-val">${a.correlations.length}</div>
+            <div class="ov-kpi-val">${(a.correlations || []).length}</div>
             <div class="ov-kpi-lbl">Correlations</div>
             <div class="ov-kpi-sub">Linked chains</div>
           </div>
         </div>
         <div class="ov-kpi" title="Matches against known malicious Indicators of Compromise (C2, malware hashes)">
-          <div class="ov-kpi-icon" style="background:${a.ioc_matches.length ? '#fee2e2' : '#f0fdf4'};color:${a.ioc_matches.length ? '#dc2626' : '#16a34a'}">🎯</div>
+          <div class="ov-kpi-icon" style="background:${(a.ioc_matches || []).length ? '#fee2e2' : '#f0fdf4'};color:${(a.ioc_matches || []).length ? '#dc2626' : '#16a34a'}">🎯</div>
           <div class="ov-kpi-body">
-            <div class="ov-kpi-val">${a.ioc_matches.length}</div>
+            <div class="ov-kpi-val">${(a.ioc_matches || []).length}</div>
             <div class="ov-kpi-lbl">Threat IOCs</div>
-            <div class="ov-kpi-sub">${a.ioc_matches.length ? 'Threat matches' : 'Zero hits (Safe)'}</div>
+            <div class="ov-kpi-sub">${(a.ioc_matches || []).length ? 'Threat matches' : 'Zero hits (Safe)'}</div>
           </div>
         </div>
       </div>
@@ -968,9 +1296,9 @@ async function tabOverview(c) {
       <div class="panel" style="margin-top:.8rem">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem">
           <h3 style="margin:0;font-size:1rem">Highest-priority findings</h3>
-          <a href="#/case/${c.id}/detections" style="font-size:.82rem;color:var(--brand);text-decoration:none;font-weight:600">View all ${a.detections.length} detections &rarr;</a>
+          <a href="#/case/${c.id}/detections" style="font-size:.82rem;color:var(--brand);text-decoration:none;font-weight:600">View all ${detsList.length} detections &rarr;</a>
         </div>
-        ${a.detections.filter(d => d.severity === "critical" || d.severity === "high").slice(0, 3).map(d => {
+        ${detsList.filter(d => d.severity === "critical" || d.severity === "high").slice(0, 4).map(d => {
           const f = formatFinding(d.title);
           return `
           <div class="finding-item">
@@ -989,27 +1317,29 @@ async function tabOverview(c) {
     </div>
   </div>
   
-  <details class="panel" style="margin-top:1rem;border:1px solid var(--line);border-radius:10px;background:#f9fafb;padding:.75rem 1.1rem">
-    <summary style="cursor:pointer;font-weight:600;font-size:.86rem;color:var(--brand);display:flex;align-items:center;justify-content:space-between">
-      <span>⚙️ Advanced Technical Diagnostics &amp; ATT&amp;CK Path (${a.narrative.length} sequenced items)</span>
-      <span class="muted" style="font-size:.78rem;font-weight:normal">Click to expand raw technical data</span>
-    </summary>
-    <div style="margin-top:.9rem;padding-top:.8rem;border-top:1px solid var(--line2)">
-      <div class="row" style="align-items:center">
-        <h3 class="col" style="margin:0">AI &amp; ML Heuristic Signals</h3>
-        <span class="ai-badge">${esc((a.ml && a.ml.engine) || "Forensic ML")}</span>
-        ${canWrite() ? `<button class="btn sm" data-act="navtab" data-tab="ai" style="margin-left:.5rem">Open AI Analyst</button>` : ""}
+  <div class="panel" style="margin-top:1rem;border:1px solid var(--line);border-radius:10px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem;border-bottom:1px solid var(--line);padding-bottom:.6rem;flex-wrap:wrap;gap:.5rem">
+      <div style="display:flex;align-items:center;gap:.6rem">
+        <h3 style="margin:0;font-size:1.05rem">AI &amp; ML Triage Insights</h3>
+        <span class="ai-badge">${esc((a.ml && a.ml.engine) || "Offline Forensic ML")}</span>
       </div>
-      <div class="row" style="margin-top:.6rem">
-        <div class="col"><b style="font-size:.85rem">Decoded Obfuscated Payloads (${(a.ml && a.ml.decoded_payloads || []).length})</b>
-          ${(a.ml && a.ml.decoded_payloads && a.ml.decoded_payloads.length) ? a.ml.decoded_payloads.slice(0, 2).map(d => `<div class="ev"><b>${esc(d.context)}</b> (${esc(d.encoding)}) &rarr; ${esc(d.decoded_text)}</div>`).join("") : '<div class="muted" style="font-size:.85rem">No encoded commands detected.</div>'}</div>
-        <div class="col"><b style="font-size:.85rem">ML Timeline Bursts (${(a.ml && a.ml.timeline_bursts || []).length}) &middot; Suggested IOCs (${(a.ml && a.ml.suggested_iocs || []).length})</b>
-          ${(a.ml && a.ml.timeline_bursts && a.ml.timeline_bursts.length) ? a.ml.timeline_bursts.slice(0, 2).map(b => `<div class="ev"><b>${esc(b.window_start)}</b> ${b.event_count} events (${esc(b.distinct_categories.join(", "))}, score ${b.anomaly_score})</div>`).join("") : '<div class="muted" style="font-size:.85rem">No abnormal timeline bursts detected.</div>'}</div>
-      </div>
-      <h3 style="margin-top:1rem;margin-bottom:.4rem">Reconstructed ATT&amp;CK Sequence</h3>
-      ${a.narrative.length ? `<ol class="steps" style="margin-top:.4rem">${a.narrative.map((s, i) => `<li><span class="no" style="background:${SEVCOL[s.severity]}">${i + 1}</span><div><b>${esc(s.tactic)}</b> &mdash; ${esc(s.title)} <span class="tid">${esc(s.technique_id)}</span><small>${esc(s.time || "time not recorded")}</small></div></li>`).join("")}</ol>` : '<div class="empty">No medium-or-higher activity to sequence.</div>'}
+      ${canWrite() ? `<button class="btn sm" data-act="navtab" data-tab="ai">Open AI Analyst</button>` : ""}
     </div>
-  </details>`;
+    <div class="row" style="margin-top:.6rem">
+      <div class="col"><b style="font-size:.85rem">Decoded Obfuscated Payloads (${(a.ml && a.ml.decoded_payloads || []).length})</b>
+        ${(a.ml && a.ml.decoded_payloads && a.ml.decoded_payloads.length) ? a.ml.decoded_payloads.slice(0, 2).map(d => `<div class="ev"><b>${esc(d.context)}</b> (${esc(d.encoding)}) &rarr; ${esc(d.decoded_text)}</div>`).join("") : '<div class="muted" style="font-size:.85rem;margin-top:.3rem">No encoded commands detected.</div>'}</div>
+      <div class="col"><b style="font-size:.85rem">ML Timeline Bursts (${(a.ml && a.ml.timeline_bursts || []).length}) &middot; Suggested IOCs (${(a.ml && a.ml.suggested_iocs || []).length})</b>
+        ${(a.ml && a.ml.timeline_bursts && a.ml.timeline_bursts.length) ? a.ml.timeline_bursts.slice(0, 2).map(b => `<div class="ev"><b>${esc(b.window_start)}</b> ${b.event_count} events (${esc(b.distinct_categories.join(", "))}, score ${b.anomaly_score})</div>`).join("") : '<div class="muted" style="font-size:.85rem;margin-top:.3rem">No abnormal timeline bursts detected.</div>'}</div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:1rem;border:1px solid var(--line);border-radius:10px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem">
+      <h3 style="margin:0;font-size:1.05rem">Reconstructed attack path</h3>
+      <span class="muted" style="font-size:.78rem">Ordered by ATT&amp;CK stage, then time</span>
+    </div>
+    ${(a.narrative && a.narrative.length) ? `<ol class="steps" style="margin-top:.6rem">${a.narrative.map((s, i) => `<li><span class="no" style="background:${SEVCOL[s.severity]}">${i + 1}</span><div><b>${esc(s.tactic)}</b> &mdash; ${esc(s.title)} <span class="tid">${esc(s.technique_id)}</span><small>${esc(s.time || "time not recorded")}</small></div></li>`).join("")}</ol>` : '<div class="empty">No medium-or-higher activity to sequence.</div>'}
+  </div>`;
 }
 
 function detList() {
@@ -1651,11 +1981,123 @@ document.addEventListener("click", async ev => {
       case "open": go(`#/case/${el.dataset.id}/overview`); break;
       case "demo": { const k = await api("/cases/demo", { method: "POST" }); toast("Demo case created"); go(`#/case/${k.id}/overview`); break; }
       case "newcase":
-        $("#newform").innerHTML = `<div class="panel" style="margin-bottom:1rem"><form id="ncf" class="row"><div class="col"><label for="ncn">Case name</label><input type="text" id="ncn" required></div>
-        <div class="col"><label for="nct">Tags</label><input type="text" id="nct" placeholder="insider, laptop"></div><div class="col" style="flex:0 1 160px"><label for="ncp">Priority</label><select id="ncp"><option>medium</option><option>low</option><option>high</option><option>critical</option></select></div>
-        <div class="col" style="flex:2 1 100%"><label for="ncno">Notes</label><textarea id="ncno"></textarea></div><div class="col" style="flex:1 1 100%"><button class="btn">Create case</button></div></form></div>`;
-        $("#ncf").onsubmit = async e => { e.preventDefault(); try { const k = await api("/cases", { method: "POST", body: { name: $("#ncn").value, tags: $("#nct").value, priority: $("#ncp").value, notes: $("#ncno").value } }); go(`#/case/${k.id}/evidence`); } catch (er) { toast(er.message, true); } };
+        $("#newform").innerHTML = `
+          <div class="panel" style="margin-bottom:1.25rem;border:2px solid var(--brand);background:#ffffff;box-shadow:var(--shadow-lg);border-radius:12px;padding:1.4rem">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;border-bottom:1px solid var(--line);padding-bottom:.6rem">
+              <div style="display:flex;align-items:center;gap:.5rem">
+                <div style="width:32px;height:32px;border-radius:8px;background:#e0f2fe;color:var(--brand);display:grid;place-items:center;font-weight:700">➕</div>
+                <h2 style="margin:0;font-size:1.15rem">Create New Forensic Investigation</h2>
+              </div>
+              <button type="button" class="btn ghost sm" onclick="$('#newform').innerHTML=''" style="color:var(--muted)">✕ Cancel</button>
+            </div>
+            <form id="ncf">
+              <div class="row" style="gap:1rem;margin-bottom:.8rem">
+                <div class="col" style="flex:2 1 300px">
+                  <label for="ncn" style="font-weight:600">Case Name <span style="color:var(--crit)">*</span></label>
+                  <input type="text" id="ncn" placeholder="e.g. Workstation Incident 2026 / FIN-WS-09" required autofocus style="width:100%;padding:.6rem .8rem">
+                </div>
+                <div class="col" style="flex:1 1 180px">
+                  <label for="ncp" style="font-weight:600">Priority Level</label>
+                  <select id="ncp" style="width:100%;padding:.6rem .8rem">
+                    <option value="medium" selected>Medium Priority</option>
+                    <option value="low">Low Priority</option>
+                    <option value="high">High Priority</option>
+                    <option value="critical">Critical</option>
+                  </select>
+                </div>
+                <div class="col" style="flex:1 1 200px">
+                  <label for="nct" style="font-weight:600">Tags / Labels</label>
+                  <input type="text" id="nct" placeholder="e.g. insider, laptop, malware" style="width:100%;padding:.6rem .8rem">
+                </div>
+              </div>
+              <div style="margin-bottom:1rem">
+                <label for="ncno" style="font-weight:600">Investigation Scope &amp; Notes</label>
+                <textarea id="ncno" rows="3" placeholder="Brief summary of the incident or reason for examination…" style="width:100%;padding:.6rem .8rem"></textarea>
+              </div>
+              <div style="display:flex;gap:.8rem;align-items:center;justify-content:flex-end">
+                <button type="button" class="btn ghost" onclick="$('#newform').innerHTML=''">Cancel</button>
+                <button class="btn" style="padding:.6rem 1.4rem;font-weight:600">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  Create &amp; Open Investigation
+                </button>
+              </div>
+            </form>
+          </div>
+        `;
+        $("#newform").scrollIntoView({ behavior: "smooth", block: "start" });
+        $("#ncf").onsubmit = async e => {
+          e.preventDefault();
+          const submitBtn = e.target.querySelector("button.btn:not(.ghost)");
+          if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Creating case…"; }
+          try {
+            const k = await api("/cases", {
+              method: "POST",
+              body: {
+                name: $("#ncn").value.trim(),
+                tags: $("#nct").value.trim(),
+                priority: $("#ncp").value,
+                notes: $("#ncno").value.trim()
+              }
+            });
+            toast(`Case #${k.id} created successfully!`);
+            $("#newform").innerHTML = "";
+            go(`#/case/${k.id}/overview`);
+          } catch (er) {
+            toast(er.message, true);
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Create & Open Investigation"; }
+          }
+        };
         break;
+      case "quick-collect": {
+        el.disabled = true;
+        el.textContent = "Acquiring telemetry…";
+        toast("Starting automated acquisition pipeline…");
+        try {
+          const keys = ["system-info", "browser-history", "usb-history", "recycle-bin"];
+          await api(`/cases/${c.id}/collect`, { method: "POST", body: { artifacts: keys } });
+          toast("Acquisition finished! Telemetry parsed and indexed.");
+          await refreshAnalysis();
+          render();
+        } catch (err) {
+          toast(err.message, true);
+          el.disabled = false;
+          el.textContent = "⚡ Start Live Acquisition";
+        }
+        break;
+      }
+      case "quick-populate-demo": {
+        el.disabled = true;
+        el.textContent = "Loading scenario…";
+        toast("Populating case with sample forensic telemetry…");
+        try {
+          if (location.hostname.includes("github.io") || !S.token) {
+            const defaultEv = [
+              { artifact_type: "browser-history", label: "Browser history", versions: 1, item_count: 50, collected_at: new Date().toISOString().replace("T", " ").slice(0, 19), sha256: "3f8b1a9c4d2e" },
+              { artifact_type: "recycle-bin", label: "Recycle Bin", versions: 1, item_count: 38, collected_at: new Date().toISOString().replace("T", " ").slice(0, 19), sha256: "a1b2c3d4e5f6" },
+              { artifact_type: "usb-history", label: "USB device history", versions: 1, item_count: 1, collected_at: new Date().toISOString().replace("T", " ").slice(0, 19), sha256: "9876543210ab" },
+              { artifact_type: "system-info", label: "System information", versions: 1, item_count: 1, collected_at: new Date().toISOString().replace("T", " ").slice(0, 19), sha256: "fedcba987654" }
+            ];
+            saveMockEvidence(c.id, defaultEv);
+            const cases = getMockCases();
+            const idx = cases.findIndex(x => x.id === c.id);
+            if (idx !== -1) {
+              cases[idx].artifact_types = defaultEv.length;
+              cases[idx].total_items = 90;
+              saveMockCases(cases);
+            }
+          } else {
+            await api(`/cases/${c.id}/collect`, { method: "POST", body: { artifacts: ["system-info", "browser-history", "usb-history", "recycle-bin"] } });
+          }
+          toast("Sample scenario loaded! Analysis complete.");
+          await refreshAnalysis();
+          render();
+        } catch (err) {
+          toast(err.message, true);
+          el.disabled = false;
+          el.textContent = "🧪 Populate Sample Data";
+        }
+        break;
+      }
       case "sev": c.filt.sev = el.dataset.s; tabDetections(c); break;
       case "cleartech": c.filt.tech = ""; tabDetections(c); break;
       case "tech": c.filt = { sev: "", q: "", tech: el.dataset.tech }; go(`#/case/${c.id}/detections`); break;
