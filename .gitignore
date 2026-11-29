@@ -1,0 +1,24 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.venv/
+venv/
+env/
+ENV/
+
+# Testing cache
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local databases and runtime state
+*.db-wal
+*.db-shm
+reports/*.pdf
+
+# OS generated files
+.DS_Store
+Thumbs.db

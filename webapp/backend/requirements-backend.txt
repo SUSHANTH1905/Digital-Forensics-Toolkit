@@ -1,0 +1,7 @@
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+pydantic>=2.0.0
+python-multipart>=0.0.9   # evidence file upload
+
+# Reuses the parent toolkit's requirements (psutil, reportlab, python-evtx, pywin32)
+-r ../../requirements.txt

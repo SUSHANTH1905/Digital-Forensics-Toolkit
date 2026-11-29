@@ -1,0 +1,362 @@
+[
+  {
+    "timestamp": "2026-11-10 17:08:55",
+    "action": "collect",
+    "artifact": "System Information",
+    "item_count": 7,
+    "sha256": "3f7c9f45276a64da565a3892aba40680a263518c5d12cee73e31d23e30026fdf",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:08:55",
+    "action": "collect",
+    "artifact": "Browser History",
+    "item_count": 2,
+    "sha256": "d3e79aeabad79dee72a1ec145e067657d341c289cc90e3ca9d563394b2dd7d0c",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:08:55",
+    "action": "collect",
+    "artifact": "USB Devices",
+    "item_count": 3,
+    "sha256": "7984554aa88518cc4181f9d544959e26e4b7be2c8a97be55c4a1a6a5fddb3867",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:08:56",
+    "action": "collect",
+    "artifact": "Windows Event Logs",
+    "item_count": 175,
+    "sha256": "6a9af8e7fcd047384e23fdc34bdc820d334d7f4505d3161a0e61dae114bd7aa3",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:08:56",
+    "action": "collect",
+    "artifact": "File Hash",
+    "item_count": 4,
+    "sha256": "38380d085d53216f832544923223957d47cbe6430c7ea9a1a18786123ae7ab41",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:08:57",
+    "action": "collect",
+    "artifact": "Recycle Bin",
+    "item_count": 200,
+    "sha256": "1fd462639872aa162de458c5c9294662d60b7408d6db3e6e5648c8a074c89ff2",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:08:57",
+    "action": "collect",
+    "artifact": "Recently Opened Files",
+    "item_count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:08:57",
+    "action": "collect",
+    "artifact": "Network Connections",
+    "item_count": 400,
+    "sha256": "2991eb62bf4940f92e702cffab94c45d96c4f0f77a07fd383d49d761f788f2d5",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:08:57",
+    "action": "collect",
+    "artifact": "Installed Programs",
+    "item_count": 150,
+    "sha256": "e5cb8d4529d91e41bd8f7313beedabbe4f4d160fbb61bf1f1ee4cdc206613ddb",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:08:57",
+    "action": "collect",
+    "artifact": "Prefetch",
+    "item_count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:09:01",
+    "action": "collect",
+    "artifact": "Scheduled Tasks",
+    "item_count": 211,
+    "sha256": "97f1ba651455991694eeb2b1bf6944b7a8f1f2990750c572a781e5213f048266",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:09:01",
+    "action": "collect",
+    "artifact": "DNS Cache",
+    "item_count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:09:01",
+    "action": "collect",
+    "artifact": "Startup/Autorun Entries",
+    "item_count": 17,
+    "sha256": "dccdfda78787651d80a515f0d6255dffdb72fd2e52e86e13c4696d27a4ccf5e3",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:09:03",
+    "action": "collect",
+    "artifact": "Running Processes",
+    "item_count": 358,
+    "sha256": "3b343f1bb1a91d4278394082eb52f056071ca465575c1b402c9d0546c9d65739",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:09:04",
+    "action": "report_generated",
+    "artifact": "forensic_report.pdf",
+    "item_count": null,
+    "sha256": "8edbc3d88ec25b2421c03295ccf89ee05a7eaf5b77788cec15ca4ae5e7635a73",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:20:48",
+    "action": "collect",
+    "artifact": "System Information",
+    "item_count": 7,
+    "sha256": "f3b546700f072add652f248961334d75d9b85d54dd73cc5199466fec66aa7e67",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:20:48",
+    "action": "collect",
+    "artifact": "Browser History",
+    "item_count": 2,
+    "sha256": "5eef73d159f10d1035a9eb1ee7e1937ab51eb3cba870c750b7267757dfd90c67",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:20:48",
+    "action": "collect",
+    "artifact": "USB Devices",
+    "item_count": 3,
+    "sha256": "7984554aa88518cc4181f9d544959e26e4b7be2c8a97be55c4a1a6a5fddb3867",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:20:49",
+    "action": "collect",
+    "artifact": "Windows Event Logs",
+    "item_count": 175,
+    "sha256": "6a9af8e7fcd047384e23fdc34bdc820d334d7f4505d3161a0e61dae114bd7aa3",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:20:49",
+    "action": "collect",
+    "artifact": "File Hash",
+    "item_count": 4,
+    "sha256": "38380d085d53216f832544923223957d47cbe6430c7ea9a1a18786123ae7ab41",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:20:49",
+    "action": "collect",
+    "artifact": "Recycle Bin",
+    "item_count": 200,
+    "sha256": "77604175be0657659123cc4ddb89f4902bb5b9d82c17981df7f4b2fea6ed61cc",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:20:49",
+    "action": "collect",
+    "artifact": "Recently Opened Files",
+    "item_count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:20:49",
+    "action": "collect",
+    "artifact": "Network Connections",
+    "item_count": 254,
+    "sha256": "c2bb48dcfefbbfa7ccb69d8c7cffcdff4a96123ad96dd2fc5954d243ce1984a2",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:20:49",
+    "action": "collect",
+    "artifact": "Installed Programs",
+    "item_count": 150,
+    "sha256": "e5cb8d4529d91e41bd8f7313beedabbe4f4d160fbb61bf1f1ee4cdc206613ddb",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:20:49",
+    "action": "collect",
+    "artifact": "Prefetch",
+    "item_count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:20:52",
+    "action": "collect",
+    "artifact": "Scheduled Tasks",
+    "item_count": 211,
+    "sha256": "2fa266078af56885121d9bb0b437054ff005bc48300aef88f6ce9358685ccb19",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:20:52",
+    "action": "collect",
+    "artifact": "DNS Cache",
+    "item_count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:20:52",
+    "action": "collect",
+    "artifact": "Startup/Autorun Entries",
+    "item_count": 17,
+    "sha256": "dccdfda78787651d80a515f0d6255dffdb72fd2e52e86e13c4696d27a4ccf5e3",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:20:56",
+    "action": "collect",
+    "artifact": "Running Processes",
+    "item_count": 355,
+    "sha256": "7626115d47fad710bc9d641f9384dd2d0940e9615b01ec9fce344259ef561ce9",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:20:56",
+    "action": "report_generated",
+    "artifact": "forensic_report.pdf",
+    "item_count": null,
+    "sha256": "92574ed5f6b939227bc9e9e6c11152ddc9a15188918174c089184739be07532f",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:24:43",
+    "action": "collect",
+    "artifact": "System Information",
+    "item_count": 7,
+    "sha256": "0e796d3f247ece6838d17a8d4222996d3dbd42cecb797f1365cc06852f4dfc83",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:24:43",
+    "action": "collect",
+    "artifact": "Browser History",
+    "item_count": 2,
+    "sha256": "0467b4dabb7a32e2fbd37957c4b9a90d77a044c2e5d8dc06c39e14bd158351af",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:24:43",
+    "action": "collect",
+    "artifact": "USB Devices",
+    "item_count": 3,
+    "sha256": "7984554aa88518cc4181f9d544959e26e4b7be2c8a97be55c4a1a6a5fddb3867",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:24:43",
+    "action": "collect",
+    "artifact": "Windows Event Logs",
+    "item_count": 175,
+    "sha256": "6a9af8e7fcd047384e23fdc34bdc820d334d7f4505d3161a0e61dae114bd7aa3",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:24:43",
+    "action": "collect",
+    "artifact": "File Hash",
+    "item_count": 4,
+    "sha256": "93b1860c7ccc118ec52e626af3a787d7a0d52561659f6ff905384b46af7152d0",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:24:44",
+    "action": "collect",
+    "artifact": "Recycle Bin",
+    "item_count": 200,
+    "sha256": "77604175be0657659123cc4ddb89f4902bb5b9d82c17981df7f4b2fea6ed61cc",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:24:44",
+    "action": "collect",
+    "artifact": "Recently Opened Files",
+    "item_count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:24:44",
+    "action": "collect",
+    "artifact": "Network Connections",
+    "item_count": 246,
+    "sha256": "42b094564ee0ac1f8acdc99be43516f9c9495e6e63656a2a5449d7998c23bbb6",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:24:44",
+    "action": "collect",
+    "artifact": "Installed Programs",
+    "item_count": 150,
+    "sha256": "e5cb8d4529d91e41bd8f7313beedabbe4f4d160fbb61bf1f1ee4cdc206613ddb",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:24:44",
+    "action": "collect",
+    "artifact": "Prefetch",
+    "item_count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:24:48",
+    "action": "collect",
+    "artifact": "Scheduled Tasks",
+    "item_count": 211,
+    "sha256": "19d394882761bfd7d194740f076eff36e446362e277f0f7b2c2d1d99ebb6290d",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:24:48",
+    "action": "collect",
+    "artifact": "DNS Cache",
+    "item_count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:24:48",
+    "action": "collect",
+    "artifact": "Startup/Autorun Entries",
+    "item_count": 17,
+    "sha256": "dccdfda78787651d80a515f0d6255dffdb72fd2e52e86e13c4696d27a4ccf5e3",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:24:52",
+    "action": "collect",
+    "artifact": "Running Processes",
+    "item_count": 354,
+    "sha256": "cd27fa22ff037b5382de2076a46ee817e2efa60b3ce9fd223fa79a535924bf0d",
+    "operator": ""
+  },
+  {
+    "timestamp": "2026-11-10 17:24:53",
+    "action": "report_generated",
+    "artifact": "forensic_report.pdf",
+    "item_count": null,
+    "sha256": "59d5886566af66c136e310782582aa0a6f24e3871f22ec2335736749bc0530dd",
+    "operator": ""
+  }
+]

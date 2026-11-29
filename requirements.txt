@@ -1,0 +1,13 @@
+psutil>=5.9.0
+python-evtx>=0.7.4
+reportlab>=4.0.0
+pywin32>=306; sys_platform == 'win32'
+
+# Offline ML anomaly detection (IsolationForest, statistical scoring).
+# Falls back to pure-Python statistical scoring if omitted.
+scikit-learn>=1.3.0
+numpy>=1.24.0
+
+# Optional LLM providers for ai_summary.py (no extra packages required; uses stdlib HTTP).
+# Set any of: GEMINI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, or OLLAMA_HOST.
+# Without an API key, the built-in Offline Forensic AI + ML engine runs automatically.
